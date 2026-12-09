@@ -1,0 +1,13 @@
+# bluejay-kali_nethunter HID gadget init service
+# Overlaid into /vendor/etc/init/ by Magisk before init reads RC files
+
+service oriole_kali_nethunter_hid /vendor/bin/oriole-kali_nethunter-hid
+    class late_start
+    user root
+    group root
+    oneshot
+    disabled
+    seclabel u:r:shell:s0
+
+on property:sys.boot_completed=1
+    start oriole_kali_nethunter_hid

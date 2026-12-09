@@ -1,0 +1,97 @@
+#!/system/bin/sh
+# oriole-kali_nethunter HID Gadget Setup
+# Runs as a vendor init service on property:sys.boot_completed=1
+# Enables /dev/hidg0 for HID keyboard attacks (Rucky, NetHunter HID)
+
+GADGET=/config/usb_gadget/g1
+LOG=/data/local/tmp/oriole-kali_nethunter-hid.log
+UDC_DEFAULT=11110000.dwc3
+
+log() { echo "[$(date '+%H:%M:%S')] $*" >> "$LOG"; }
+
+echo "[+] === oriole-kali_nethunter HID Boot $(date) ======" > "$LOG"
+
+HAL_PID=""
+
+# Always SIGCONT the HAL on exit — prevents permanent freeze if script crashes
+# between SIGSTOP and SIGCONT
+hal_unfreeze() {
+    [ -n "$HAL_PID" ] && kill -CONT "$HAL_PID" 2>/dev/null && log "HAL unfrozen (trap)"
+}
+trap hal_unfreeze EXIT
+
+# Wait for USB gadget configfs to be available
+wait=0
+while [ ! -d "$GADGET/functions" ] && [ $wait -lt 30 ]; do
+    sleep 1; wait=$((wait+1))
+done
+
+[ ! -d "$GADGET/functions" ] && log "ERROR: USB gadget not ready after 30s" && exit 1
+log "USB gadget ready"
+
+# Wait for system to fully settle — 15s gives the launcher and USB HAL time
+# to finish first-boot initialisation before we touch the gadget
+sleep 15
+log "HAL settle complete"
+
+UDC=$(cat "$GADGET/UDC" 2>/dev/null)
+[ -z "$UDC" ] && UDC=$UDC_DEFAULT
+log "UDC: $UDC"
+
+# Idempotent — skip if already configured
+if [ -L "$GADGET/configs/b.1/hid.usb0" ] && [ -c /dev/hidg0 ]; then
+    log "HID already active — done"
+    chmod 0666 /dev/hidg0
+    exit 0
+fi
+
+# Create HID function directory
+mkdir -p "$GADGET/functions/hid.usb0"
+
+# Boot keyboard descriptor: protocol=1, subclass=1, 8-byte reports
+echo 1 > "$GADGET/functions/hid.usb0/protocol"
+echo 1 > "$GADGET/functions/hid.usb0/subclass"
+echo 8 > "$GADGET/functions/hid.usb0/report_length"
+
+# Standard boot keyboard HID report descriptor (63 bytes)
+printf '\x05\x01\x09\x06\xa1\x01\x05\x07\x19\xe0\x29\xe7\x15\x00\x25\x01\x75\x01\x95\x08\x81\x02\x95\x01\x75\x08\x81\x03\x95\x05\x75\x01\x05\x08\x19\x01\x29\x05\x91\x02\x95\x01\x75\x03\x91\x03\x95\x06\x75\x08\x15\x00\x25\x65\x05\x07\x19\x00\x29\x65\x81\x00\xc0' \
+    > "$GADGET/functions/hid.usb0/report_desc"
+log "HID function configured"
+
+# Find USB HAL PID
+HAL_PID=$(pidof android.hardware.usb.gadget-service.gs101 2>/dev/null)
+[ -z "$HAL_PID" ] && HAL_PID=$(ps -A 2>/dev/null | grep "usb.gadget" | grep -v grep | awk '{print $1}' | head -1)
+log "HAL PID: ${HAL_PID:-not found}"
+
+# SIGSTOP freezes the HAL without killing it — hwservicemanager sees no death
+# event so no system watchdog fires (stopping the HAL causes a 2-3 min bootloop)
+[ -n "$HAL_PID" ] && kill -STOP "$HAL_PID" && log "HAL frozen (SIGSTOP)"
+
+# Unbind UDC — USB disconnects briefly here
+echo "" > "$GADGET/UDC"
+log "UDC unbound"
+
+# Link HID — kernel requires UDC to be unbound for this to succeed
+LN_OUT=$(ln -s "$GADGET/functions/hid.usb0" "$GADGET/configs/b.1/hid.usb0" 2>&1)
+log "ln: exit=$? ${LN_OUT:+out=$LN_OUT}"
+
+# Rebind UDC — USB reconnects presenting ADB + HID composite device
+echo "$UDC" > "$GADGET/UDC"
+log "UDC rebound: $UDC"
+
+# Unfreeze HAL — wakes idle, gadget already configured, no reconfiguration needed
+[ -n "$HAL_PID" ] && kill -CONT "$HAL_PID" && log "HAL unfrozen (SIGCONT)"
+HAL_PID=""  # Clear so trap doesn't double-SIGCONT
+
+sleep 3
+
+if [ -c /dev/hidg0 ]; then
+    chmod 0666 /dev/hidg0
+    log "SUCCESS: /dev/hidg0 ready — $(ls -la /dev/hidg0)"
+else
+    log "FAIL: /dev/hidg0 not found"
+    log "  configs/b.1: $(ls "$GADGET/configs/b.1/" 2>/dev/null)"
+    log "  UDC: $(cat "$GADGET/UDC" 2>/dev/null)"
+fi
+
+log "[+] === oriole-kali_nethunter HID done ==="

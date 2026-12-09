@@ -1,0 +1,6 @@
+id=oriole-kali_nethunter
+name=oriole-kali_nethunter
+version=v1
+versionCode=1
+author=kali-nethunter
+description=bluejay-kali_nethunter HID gadget — enables /dev/hidg0 for HID keyboard attacks on Pixel 6

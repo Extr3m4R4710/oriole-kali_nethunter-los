@@ -1,0 +1,36 @@
+# devices.yml entry for kali-nethunter-kernels repository
+# Add this block to the devices.yml in:
+# https://gitlab.com/kalilinux/nethunter/build-scripts/kali-nethunter-kernels
+
+- oriole-los:
+    model: Google Pixel 6
+    images:
+      - id: oriole-los
+        name: Google Pixel 6 (LineageOS 23.2)
+        android: sixteen
+        rootfs: full
+        docs: "https://github.com/Extr3m4R4710/oriole-kali_nethunter-los"
+        note: "GKI 2.0 kernel. You must flash `boot.img`, `dtbo.img`, and `vendor_dlkm.img` via fastboot. HID functionality is provided through an (included) Magisk module. Due to constraints within the Android USB HAL in GKI 2.0, a SIGSTOP/SIGCONT pattern is employed to enable USB HID gadget operation. This kernel builds upon prior work done for the Pixel 6a."
+    kernels:
+      - id: oriole-los
+        description: Google Pixel 6 for LineageOS 23.2 (Android 16)
+        kernelstring: "oriole-kali_nethunter kernel"
+        devicenames: oriole, Pixel 6
+        arch: arm64
+        ramdisk: auto
+        resolution: 1080x2400
+        block: /dev/block/by-name/boot
+        version: "1.0"
+        supersu: auto
+        modules: 1
+        slot_device: 1
+        versions:
+          - android: sixteen
+            linux: "6.1"
+            description: LineageOS 23.2 (Android 16)
+            author: "RishiRats & Claude (Anthropic)"
+            source: "git clone https://github.com/RishiRats/bluejay-kali_nethunter"
+            features:
+              - HID-4
+              - ATH9K_HTC
+              - RTL8xxxU
