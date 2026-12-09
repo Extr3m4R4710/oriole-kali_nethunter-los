@@ -28,8 +28,8 @@
           - android: sixteen
             linux: "6.1"
             description: LineageOS 23.2 (Android 16)
-            author: "RishiRats & Claude (Anthropic)"
-            source: "git clone https://github.com/RishiRats/bluejay-kali_nethunter"
+            author: "YA-ZR0 AND OpenCode (GLM-5.3 z.ai)"
+            source: "git clone https://github.com/Extr3m4R4710/oriole-kali_nethunter-los"
             features:
               - HID-4
               - ATH9K_HTC
