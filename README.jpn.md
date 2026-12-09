@@ -1,3 +1,4 @@
+JPN| [**ENG**](https://github.com/Extr3m4R4710/oriole-kali_nethunter-los/blob/main/README.md) 
 # oriole-kali_nethunter
 
 このカーネルは[RishiRats](https://github.com/RishiRats)の[Pixel 6aの先行研究を参考および踏襲](https://github.com/RishiRats/bluejay-kali_nethunter)したものです。<br>
@@ -117,7 +118,7 @@ fastboot reboot
 3. 再起動
 
 ### 3 - リポジトリのmagisk-moduleを端末へアップロード
-1. このリポジトリをgit clone
+1. `git clone https://github.com/Extr3m4R4710/oriole-kali_nethunter-los`
 2. `cd magisk-module && wget https://kali.download/nethunter-images/kali-2026.3/kali-nethunter-2026.3-generic-arm64-minimal.zip`
 3. `adb push ./magisk-module/ /sdcard/Download`
 
